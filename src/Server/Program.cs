@@ -17,10 +17,10 @@ app.MapGet("/", () =>
     var token = Convert.ToHexString(RandomNumberGenerator.GetBytes(16)).ToLowerInvariant();
     tickets[token] = DateTime.UtcNow + ttl;
     return Results.Content($"""
-        <!doctype html><meta charset="utf-8"><title>mailhelper POC</title>
+        <!doctype html><meta charset="utf-8"><title>tsquote POC</title>
         <body style="font-family:sans-serif;padding:2em">
         <h1>訂單出貨通知（POC 測試頁）</h1>
-        <p><a id="open" href="mailhelper://open?t={token}" style="font-size:1.5em">開啟 Outlook 郵件</a></p>
+        <p><a id="open" href="tsquote://open?t={token}" style="font-size:1.5em">開啟 Outlook 郵件</a></p>
         <p>代碼 {ttl.TotalMinutes} 分鐘內有效、限用一次；重新整理頁面可取得新代碼。</p>
         """, "text/html; charset=utf-8");
 });

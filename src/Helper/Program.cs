@@ -12,7 +12,7 @@ string? file = null;
 var step = "解析網址";
 try
 {
-    var match = Regex.Match(args.Length == 1 ? args[0] : "", @"^mailhelper://open/?\?t=([0-9a-f]{32})$");
+    var match = Regex.Match(args.Length == 1 ? args[0] : "", @"^tsquote://open/?\?t=([0-9a-f]{32})$");
     if (!match.Success) throw new InvalidOperationException("網址格式不符");
     Log("啟動");
 
@@ -23,7 +23,7 @@ try
     response.EnsureSuccessStatusCode();
     var mailData = response.Content.ReadFromJsonAsync<MailData>().GetAwaiter().GetResult()!;
 
-    file = Path.Combine(Path.GetTempPath(), $"mailhelper-{Guid.NewGuid():N}.docx");
+    file = Path.Combine(Path.GetTempPath(), $"tsquote-{Guid.NewGuid():N}.docx");
     File.WriteAllBytes(file, Convert.FromBase64String(mailData.Docx));
 
     step = "連接 Outlook";
@@ -49,7 +49,7 @@ try
 catch (Exception ex)
 {
     Log($"失敗（{step}）：{ex.Message}");
-    MessageBox.Show(ex.Message, "mailhelper", MessageBoxButtons.OK, MessageBoxIcon.Error);
+    MessageBox.Show(ex.Message, "tsquote", MessageBoxButtons.OK, MessageBoxIcon.Error);
     Environment.ExitCode = 1;
 }
 finally

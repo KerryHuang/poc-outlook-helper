@@ -9,8 +9,8 @@ POC：網頁上點一下，本機的傳統版 Outlook 就開出一封新郵件�
 ## 運作方式
 
 ```
-網頁連結 mailhelper://open?t=<一次性代碼>
-   └─ Windows 依協定註冊啟動 mailhelper.exe（src/Helper）
+網頁連結 tsquote://open?t=<一次性代碼>
+   └─ Windows 依協定註冊啟動 tsquote.exe（src/Helper）
         ├─ 拿代碼向伺服器（src/Server）換回郵件欄位＋套好的 docx
         └─ 用 COM 叫 Outlook 開新郵件，把 docx 插進內文並顯示
 ```
@@ -28,7 +28,7 @@ POC：網頁上點一下，本機的傳統版 Outlook 就開出一封新郵件�
 
 ## 跑起來
 
-1. 在檔案總管按兩下 **`start.cmd`**。它會建置程式、註冊 `mailhelper://` 協定（只寫 HKCU，不需要系統管理員）、在背景啟動伺服器，最後開啟測試頁 <http://localhost:5080>。第一次要下載套件，會久一點。
+1. 在檔案總管按兩下 **`start.cmd`**。它會建置程式、註冊 `tsquote://` 協定（只寫 HKCU，不需要系統管理員）、在背景啟動伺服器，最後開啟測試頁 <http://localhost:5080>。第一次要下載套件，會久一點。
 2. 在測試頁點「**開啟 Outlook 郵件**」，瀏覽器詢問時按「開啟」。Outlook 會跳出一封已填好的新郵件。
 3. 要再開一封，先**重新整理網頁**再點，因為每個連結只能用一次。
 4. 用完後按兩下 **`stop.cmd`**，解除協定註冊並停掉伺服器。
@@ -83,7 +83,7 @@ python scripts/test-server.py
 |---|---|
 | `start.cmd`、`stop.cmd` | 一鍵啟動、一鍵收掉 |
 | `src/Server` | 測試網頁、一次性代碼、OpenXML 套表。範例範本不存在時會自動產生 |
-| `src/Helper` | `mailhelper.exe`，late binding 操作 Outlook |
+| `src/Helper` | `tsquote.exe`，late binding 操作 Outlook |
 | `tools/Compare` | 格式比對工具，由 `office-test.ps1 compare` 呼叫 |
 | `scripts` | 註冊／測試腳本 |
 | `docs/findings.md` | 驗證結果、踩過的坑、正式版待辦 |

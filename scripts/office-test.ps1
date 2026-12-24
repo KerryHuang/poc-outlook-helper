@@ -1,5 +1,5 @@
 ﻿# 由使用者本人執行的 Office／登錄檔測試。用法：office-test.ps1 <register|mail|compare|unregister>
-#   register   建置 helper、啟動測試伺服器、在 HKCU 註冊 mailhelper://
+#   register   建置 helper、啟動測試伺服器、在 HKCU 註冊 tsquote://
 #   mail       跑 helper 開一封測試郵件，核對欄位、截圖、驗代碼重用被拒（Outlook 開著、關著各跑一次）
 #   compare    同一份 docx：舊作法（Word 複製貼上）對 InsertFile，並模擬簽名檔（會覆蓋剪貼簿）
 #   unregister 解除註冊並停掉測試伺服器
@@ -12,9 +12,9 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $evidence = Join-Path $root 'docs\evidence'
 if ($Sub) { $evidence = Join-Path $evidence $Sub }   # 另存子資料夾，不蓋掉先前證據
-$exe = Join-Path $root 'src\Helper\bin\Release\net8.0-windows\mailhelper.exe'
+$exe = Join-Path $root 'src\Helper\bin\Release\net8.0-windows\tsquote.exe'
 $base = 'http://localhost:5080'
-$key = 'HKCU:\Software\Classes\mailhelper'
+$key = 'HKCU:\Software\Classes\tsquote'
 $testSubject = '訂單 A-1001*'
 New-Item -ItemType Directory -Force $evidence | Out-Null
 $report = Join-Path $evidence "$Step.txt"
@@ -36,7 +36,7 @@ function Start-Server {
 
 function New-Token {
     $page = (Invoke-WebRequest $base -UseBasicParsing).Content
-    [regex]::Match($page, 'mailhelper://open\?t=([0-9a-f]{32})').Groups[1].Value
+    [regex]::Match($page, 'tsquote://open\?t=([0-9a-f]{32})').Groups[1].Value
 }
 
 Add-Type -AssemblyName System.Drawing
@@ -92,7 +92,7 @@ if ($Step -eq 'register') {
     dotnet build (Join-Path $root 'src\Helper') -c Release -nologo -v q
     if ($LASTEXITCODE) { throw 'helper 建置失敗' }
     New-Item "$key\shell\open\command" -Force | Out-Null
-    Set-Item $key 'URL:mailhelper Protocol'
+    Set-Item $key 'URL:tsquote Protocol'
     Set-ItemProperty $key -Name 'URL Protocol' -Value ''
     Set-Item "$key\shell\open\command" "`"$exe`" `"%1`""
     Say "已註冊：$((Get-Item "$key\shell\open\command").GetValue(''))"
@@ -109,10 +109,10 @@ if ($Step -eq 'mail') {
     Start-Server
     $token = New-Token
     $watch = [Diagnostics.Stopwatch]::StartNew()
-    $p = Start-Process $exe -ArgumentList "mailhelper://open?t=$token" -PassThru
+    $p = Start-Process $exe -ArgumentList "tsquote://open?t=$token" -PassThru
     if (-not $p.WaitForExit(90000)) {
         Say 'FAIL helper 90 秒沒結束（可能停在錯誤對話框）'
-        Save-Window 'mailhelper' "helper-stuck-$state.png"; $p.Kill(); exit 1
+        Save-Window 'tsquote' "helper-stuck-$state.png"; $p.Kill(); exit 1
     }
     Say "helper 耗時=$([int]$watch.Elapsed.TotalMilliseconds)ms"
     Start-Sleep 3
@@ -137,9 +137,9 @@ if ($Step -eq 'mail') {
         $mail.Close(1)
     }
     # 同一代碼第二次要被拒絕
-    $p2 = Start-Process $exe -ArgumentList "mailhelper://open?t=$token" -PassThru
+    $p2 = Start-Process $exe -ArgumentList "tsquote://open?t=$token" -PassThru
     Start-Sleep 5
-    Save-Window 'mailhelper' "token-reuse-$state.png"
+    Save-Window 'tsquote' "token-reuse-$state.png"
     if (-not $p2.HasExited) { $p2.Kill() }
     Say 'helper.log 末 4 行：'
     Get-Content (Join-Path (Split-Path $exe) 'helper.log') -Tail 4 -Encoding UTF8 | ForEach-Object { Say "  $_" }
@@ -155,7 +155,7 @@ if ($Step -eq 'compare') {
 if ($Step -eq 'unregister') {
     Set-Content $report "unregister $(Get-Date -Format s)" -Encoding UTF8
     if (Test-Path $key) { Remove-Item $key -Recurse -Force }
-    Say "mailhelper 機碼仍存在=$(Test-Path $key)"
+    Say "tsquote 機碼仍存在=$(Test-Path $key)"
     $pidFile = Join-Path $evidence 'server.pid'
     if (Test-Path $pidFile) {
         $p = Get-Process -Id (Get-Content $pidFile) -ErrorAction SilentlyContinue
