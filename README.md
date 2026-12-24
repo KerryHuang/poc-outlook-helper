@@ -19,6 +19,31 @@ POC：網頁上點一下，本機的傳統版 Outlook 就開出一封新郵件�
 - **網址只帶代碼**：代碼 3 分鐘過期、只能用一次。helper 信任的伺服器網址寫死在程式裡，網頁無法指定別台。
 - **套表**：伺服器用 OpenXML 取代 `[Y001]` 這類記號；含 `[Table01]` 的表格以第 2 列為樣板逐列複製。伺服器不需要安裝 Office。
 
+## 使用的技術
+
+網頁不能直接操作本機的 Outlook，所以用自訂網址協定叫起一支本機程式，由它透過 COM 指揮 Outlook。這和點會議連結會自動開啟會議軟體是同一種機制。
+
+| 步驟 | 做什麼 | 技術 | 程式 |
+|---|---|---|---|
+| 1. 點連結 | 網頁產生帶一次性代碼的 `tsquote://` 連結 | ASP.NET Core Minimal API（.NET 8） | `src/Server/Program.cs` |
+| 2. 叫起程式 | Windows 查登錄檔，啟動協定對應的程式 | 自訂網址協定（Custom URL Protocol） | `scripts/office-test.ps1` 的 `register` |
+| 3. 換資料 | 拿代碼向伺服器換郵件欄位與 docx | HTTP POST＋JSON，docx 以 Base64 傳送 | `src/Helper/Program.cs` |
+| 4. 套範本 | 伺服器收到代碼後取代記號、逐列複製表格 | Open XML SDK（`DocumentFormat.OpenXml`） | `src/Server/TemplateFiller.cs` |
+| 5. 開信 | 建立郵件、填欄位、顯示視窗 | Outlook COM 自動化，C# `dynamic` late binding | `src/Helper/Program.cs` |
+| 6. 放入內文 | 把 docx 插進郵件，保留表格、字型與框線 | Outlook 內建的 Word 編輯器，`Range.InsertFile` | `src/Helper/Program.cs` |
+
+`tsquote` 是本專案自訂的名稱，不是現成套件。註冊協定就是在登錄檔寫入以下內容，之後瀏覽器遇到 `tsquote://` 開頭的網址，Windows 就會執行這支程式，並把整個網址當參數傳入：
+
+```
+HKEY_CURRENT_USER\Software\Classes\tsquote
+    (預設值)      = URL:tsquote Protocol
+    URL Protocol  = （空字串）
+    shell\open\command
+        (預設值)  = "<路徑>\tsquote.exe" "%1"
+```
+
+為什麼不用 `mailto:`、`.eml`、Microsoft Graph 或模擬貼上，見 [`docs/findings.md`](docs/findings.md#為什麼這樣做)。
+
 ## 需求
 
 - Windows，已安裝並設定好傳統版 Outlook（新版 Outlook `olk.exe` 沒有 COM，不支援）
