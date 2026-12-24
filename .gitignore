@@ -1,0 +1,10 @@
+bin/
+obj/
+work/
+.tmp/
+
+# 執行 scripts/ 產生的測試紀錄與截圖
+docs/evidence/
+
+# 含公司內部資訊的原始文件與腳本，只留本機
+internal/
