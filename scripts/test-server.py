@@ -13,7 +13,7 @@ def check(name, ok):
 
 def token():
     page = urllib.request.urlopen(BASE + "/").read().decode()
-    return re.search(r"mailhelper://open\?t=([0-9a-f]{32})", page).group(1)
+    return re.search(r"tsquote://open\?t=([0-9a-f]{32})", page).group(1)
 
 def redeem(t):
     try:
